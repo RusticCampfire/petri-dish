@@ -19,7 +19,7 @@
     "persistence": 0.15,
     "connectionCost": 0.01,
     "failedAttemptFraction": 0.01,
-    "growthProbability": 0.1,
+    "growthProbability": 0.15,
     "mixingProbability": 0.1,
     "growthFraction": 0.1,
     "growthSpread": 0.2,

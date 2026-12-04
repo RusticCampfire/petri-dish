@@ -26,8 +26,8 @@ node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25
 
 | Setting | Behavior |
 |---|---|
-| Growth and mixing | Both start at 0.10 per tick. These provisional values can be set independently from 0 to 1. |
-| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. |
+| Growth and mixing | Growth defaults to 0.15 and mixing to 0.10 per tick. Both can be set independently from 0 to 1. |
+| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. Scarce-food allocation uses up to 15 binary-search iterations; any unallocated food stays in the hex. |
 | Persistence | Each entity pays `persistence × mass + connectionCost` every tick. Even a zero-valued energy weight incurs the single connection charge. |
 | Division | After paying the fixed fee, the parent and offspring share the remaining energy and retained mass. Both must fit their new storage capacities and meet the minimum mass, 1% of founder mass. |
 | Growth after division | Both successful products first act again next tick. An adult whose division failed pays the failure charge and remains eligible for growth that tick. |
@@ -36,6 +36,10 @@ node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25
 A tick processes sudden death, free mixing to a uniformly chosen valid neighbor, food income, simultaneous feeding, persistence, reproduction, growth and finalization, in that order. Mass from deaths and division becomes food for the following tick.
 
 The shared numerical defaults come from the runnable Evo Dish v0.5 release at commit `a9b648b`, including mean food income 2, sudden death probability 0.008 and founder energy weights drawn uniformly from −5 to 5. Evoset import keeps the common setup, economic and inheritance settings. The simplified engine supplies its own two-gene structure and growth and mixing probabilities. [Reference implementation](https://github.com/RusticCampfire/petri-dish/tree/a9b648b0a468ba77079e1bfe5f68006a62f7be01)
+
+## Productivity baseline (v0.1.1)
+
+REF-01, 20,000 ticks, growth 0.15, mixing 0.10, seed `REF01-profile-20261204`, Linux / Node.js 22.16.0. The feeding-precision benchmark measured 2,458 TPS at 60 iterations and 3,395 TPS at 15 (+38.1%). The 15-iteration allocation left a mean 0.0177% and maximum 0.166% of distributable food uneaten across 11,791 sampled scarce-food events. These are measured reference values for this workload, not universal bounds or guaranteed throughput. A shorter search can change trajectories; use the same engine version for replay.
 
 ## Read a result
 

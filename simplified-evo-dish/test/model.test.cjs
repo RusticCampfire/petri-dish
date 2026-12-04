@@ -20,6 +20,18 @@ function close(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-10 * Math.max(1, Math.abs(expected)), actual + " vs " + expected);
 }
 
+// The feeding fixtures below contain at most two feeders with a surface ratio <= 2.
+// Their search upper bound implies an allocation error <= 3 * food / 2^15.
+function closeFeeding(actual, expected, food) {
+  assert.ok(Math.abs(actual - expected) <= 3 * food / 2 ** 15 + 1e-10, actual + " vs " + expected);
+}
+
+test("default growth and mixing probabilities match the productivity baseline", () => {
+  const {params} = settingsFor();
+  assert.equal(params.growthProbability, 0.15);
+  assert.equal(params.mixingProbability, 0.10);
+});
+
 test("founders occupy distinct hexes and carry exactly the two numeric genes", () => {
   const dish = fixture({energyCapacity: 1}, {founders: 7, initialEnergy: 100});
   assert.equal(new Set(dish.entities.map(e => e.cell)).size, 7);
@@ -40,8 +52,8 @@ test("mixing moves one valid hex for free and feeds at the destination", () => {
   const result = dish.step();
   assert.ok(dish.cells[origin].neighbors.includes(adult.cell));
   assert.equal(result.moves, 1);
-  close(adult.energy, 2);
-  close(result.foodConsumed, 2);
+  closeFeeding(adult.energy, 2, 2);
+  closeFeeding(result.foodConsumed, 2, 2);
   const singleHex = fixture({mixingProbability: 1}, {radius: 0});
   assert.equal(singleHex.step().moves, 0);
 });
@@ -55,18 +67,23 @@ test("simultaneous feeding shares by surface and reallocates food at a storage l
     large.mass = 4; large.surface = circumference(4);
     if (reverse) dish.entities.reverse();
     dish.cells[0].food = 6;
-    dish.step();
-    close(small.energy, 2);
-    close(large.energy, 4);
-    close(dish.cells[0].food, 0);
+    const first = dish.step();
+    closeFeeding(small.energy, 2, 6);
+    closeFeeding(large.energy, 4, 6);
+    closeFeeding(dish.cells[0].food, 0, 6);
+    close(first.foodConsumed + dish.cells[0].food, 6);
+    assert.ok(first.foodConsumed <= 6);
 
     small.energy = 9;
     large.energy = 0;
     dish.cells[0].food = 10;
-    dish.step();
-    close(small.energy, 10);
-    close(large.energy, 9);
-    close(dish.cells[0].food, 0);
+    const second = dish.step();
+    closeFeeding(small.energy, 10, 10);
+    closeFeeding(large.energy, 9, 10);
+    closeFeeding(dish.cells[0].food, 0, 10);
+    close(second.foodConsumed + dish.cells[0].food, 10);
+    assert.ok(small.energy <= 10 && large.energy <= 40);
+    assert.ok(second.foodConsumed <= 10);
   }
 });
 
@@ -97,8 +114,8 @@ test("persistence charges the mass bill plus one connection even at zero weight"
   assert.equal(dish.cells[0].food, 10);
   const second = dish.step();
   assert.equal(second.persistenceDeaths, 0);
-  close(second.foodConsumed, 10);
-  close(survivor.energy, 8.75);
+  closeFeeding(second.foodConsumed, 10, 10);
+  closeFeeding(survivor.energy, 8.75, 10);
 });
 
 test("the reproduction sigmoid reads raw energy after persistence", () => {
@@ -128,7 +145,7 @@ test("successful division splits the post-fee stores and excludes both products 
   assert.equal(dish.cells[parent.cell].food, 1);
   const second = dish.step();
   assert.equal(second.reproductionAttempts, 2);
-  close(second.foodConsumed, 1);
+  closeFeeding(second.foodConsumed, 1, 1);
 });
 
 test("a minimum-mass failure pays its fee, then the same adult can grow", () => {

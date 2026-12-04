@@ -4,7 +4,7 @@ const {createHash, randomBytes} = require("node:crypto");
 const {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
 const {settingsFor, inheritanceAt} = require("./settings.cjs");
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 function counters() {
   return {
@@ -44,7 +44,7 @@ function feed(cell, params) {
     // In a scarce hex solve sum(min(demand_i, lambda * surface_i)) = target.
     let lower = 0;
     upper = Math.min(upper, target / smallestSurface);
-    for (let iteration = 0; iteration < 60; iteration++) {
+    for (let iteration = 0; iteration < 15; iteration++) {
       const middle = lower + (upper - lower) / 2;
       if (middle === lower || middle === upper) break;
       let sum = 0;
