@@ -87,6 +87,27 @@ test("simultaneous feeding shares by surface and reallocates food at a storage l
   }
 });
 
+test("direct scarce-food allocation excludes zero demand and preserves proportional sharing", () => {
+  for (const reverse of [false, true]) {
+    const dish = fixture({intake: 10, energyCapacity: 10}, {founders: 3});
+    const [small, large, full] = dish.entities;
+    small.mass = 1; large.mass = 4; full.mass = 9;
+    for (const entity of dish.entities) {
+      entity.surface = circumference(entity.mass);
+      entity.cell = 0;
+    }
+    full.energy = 90;
+    if (reverse) dish.entities.reverse();
+    dish.cells[0].food = 5;
+    const row = dish.step();
+    close(small.energy, 5 / 3);
+    close(large.energy, 10 / 3);
+    close(full.energy, 90);
+    close(row.foodConsumed, 5);
+    close(dish.cells[0].food, 0);
+  }
+});
+
 test("sudden death precedes mixing and the environment continues after extinction", () => {
   const dish = fixture({suddenDeath: 1, mixingProbability: 1, foodMean: 3, foodPerMass: 2}, {radius: 0});
   const first = dish.step();

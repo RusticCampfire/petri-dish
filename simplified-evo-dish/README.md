@@ -27,7 +27,7 @@ node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25
 | Setting | Behavior |
 |---|---|
 | Growth and mixing | Growth defaults to 0.15 and mixing to 0.10 per tick. Both can be set independently from 0 to 1. |
-| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. Scarce-food allocation uses up to 15 binary-search iterations; any unallocated food stays in the hex. |
+| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. In scarce hexes, use direct surface-proportional allocation when no positive demand saturates; otherwise retain the 15-iteration binary search. Any unallocated food stays in the hex. |
 | Persistence | Each entity pays `persistence × mass + connectionCost` every tick. Even a zero-valued energy weight incurs the single connection charge. |
 | Division | After paying the fixed fee, the parent and offspring share the remaining energy and retained mass. Both must fit their new storage capacities and meet the minimum mass, 1% of founder mass. |
 | Growth after division | Both successful products first act again next tick. An adult whose division failed pays the failure charge and remains eligible for growth that tick. |
@@ -40,6 +40,10 @@ The shared numerical defaults come from the runnable Evo Dish v0.5 release at co
 ## Productivity baseline (v0.1.1)
 
 REF-01, 20,000 ticks, growth 0.15, mixing 0.10, seed `REF01-profile-20261204`, Linux / Node.js 22.16.0. The feeding-precision benchmark measured 2,458 TPS at 60 iterations and 3,395 TPS at 15 (+38.1%). The 15-iteration allocation left a mean 0.0177% and maximum 0.166% of distributable food uneaten across 11,791 sampled scarce-food events. These are measured reference values for this workload, not universal bounds or guaranteed throughput. A shorter search can change trajectories; use the same engine version for replay.
+
+## Direct feeding fast path (v0.1.2)
+
+Three paired 20,000-tick REF-01 runs (growth 0.15, mixing 0.10; Linux AMD EPYC 9V74, Node.js 22.16.0, single process, separate 1,000-tick warm-up). Seeds: `REF01-profile-20261204`, `REF01-direct-bench-2`, `REF01-direct-bench-3`. TPS for v0.1.1 → v0.1.2: 3358.7 → 3577.7, 3393.8 → 3478.9, 3187.0 → 3463.0. Median paired speedup: 6.5%; median TPS: 3358.7 → 3478.9. Direct allocation is mathematically exact up to floating-point rounding; the capped search is unchanged when redistribution is needed. The increased allocation precision can change evolutionary trajectories.
 
 ## Read a result
 

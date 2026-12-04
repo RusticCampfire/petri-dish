@@ -4,7 +4,7 @@ const {createHash, randomBytes} = require("node:crypto");
 const {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
 const {settingsFor, inheritanceAt} = require("./settings.cjs");
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.2";
 
 function counters() {
   return {
@@ -28,12 +28,17 @@ function feed(cell, params) {
   let totalDemand = 0;
   let upper = 0;
   let smallestSurface = Infinity;
+  let eligibleSurface = 0;
+  let smallestRatio = Infinity;
   for (const entity of cell.feeders) {
     const space = Math.max(0, params.energyCapacity * entity.mass - entity.energy);
     entity.demand = Math.min(params.intake * entity.surface, space / params.energyPerFood);
     totalDemand += entity.demand;
     if (entity.demand > 0) {
-      upper = Math.max(upper, entity.demand / entity.surface);
+      const ratio = entity.demand / entity.surface;
+      upper = Math.max(upper, ratio);
+      smallestRatio = Math.min(smallestRatio, ratio);
+      eligibleSurface += entity.surface;
       smallestSurface = Math.min(smallestSurface, entity.surface);
     }
   }
@@ -42,18 +47,24 @@ function feed(cell, params) {
   let lambda = Infinity;
   if (target < totalDemand) {
     // In a scarce hex solve sum(min(demand_i, lambda * surface_i)) = target.
-    let lower = 0;
-    upper = Math.min(upper, target / smallestSurface);
-    for (let iteration = 0; iteration < 15; iteration++) {
-      const middle = lower + (upper - lower) / 2;
-      if (middle === lower || middle === upper) break;
-      let sum = 0;
-      for (const entity of cell.feeders) sum += Math.min(entity.demand, middle * entity.surface);
-      if (sum <= target) lower = middle;
-      else upper = middle;
-      if (sum === target) break;
+    const proportional = target / eligibleSurface;
+    if (proportional <= smallestRatio) {
+      // No positive demand saturates: the proportional allocation is the solution.
+      lambda = proportional;
+    } else {
+      let lower = 0;
+      upper = Math.min(upper, target / smallestSurface);
+      for (let iteration = 0; iteration < 15; iteration++) {
+        const middle = lower + (upper - lower) / 2;
+        if (middle === lower || middle === upper) break;
+        let sum = 0;
+        for (const entity of cell.feeders) sum += Math.min(entity.demand, middle * entity.surface);
+        if (sum <= target) lower = middle;
+        else upper = middle;
+        if (sum === target) break;
+      }
+      lambda = lower;
     }
-    lambda = lower;
   }
   let eaten = 0;
   for (const entity of cell.feeders) {
