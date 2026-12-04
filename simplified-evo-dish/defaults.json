@@ -1,0 +1,54 @@
+{
+  "setup": {
+    "radius": 5,
+    "founders": 30,
+    "initialMass": 10,
+    "initialEnergy": 40,
+    "initialFood": 0,
+    "biasLow": -3,
+    "biasHigh": -1.5,
+    "weightRange": 5
+  },
+  "params": {
+    "foodMean": 2,
+    "foodSD": 1.5,
+    "intake": 0.35,
+    "energyPerFood": 1,
+    "foodPerMass": 1,
+    "energyCapacity": 8,
+    "persistence": 0.15,
+    "connectionCost": 0.01,
+    "failedAttemptFraction": 0.01,
+    "growthProbability": 0.1,
+    "mixingProbability": 0.1,
+    "growthFraction": 0.1,
+    "growthSpread": 0.2,
+    "reproductionCost": 2,
+    "divisionLoss": 0.1,
+    "offspringShare": 0.5,
+    "suddenDeath": 0.008,
+    "mutationRate": 0.01,
+    "mutationWidth": 0.2,
+    "mutationSharpness": 16,
+    "mutationTail": 3,
+    "mutateParent": false
+  },
+  "scCycle": {
+    "enabled": false,
+    "period": 2500,
+    "searchProportion": 0.3,
+    "transitionProportion": 0.1,
+    "search": {
+      "mutationRate": 0.32,
+      "mutationWidth": 1,
+      "mutationSharpness": 1,
+      "mutationTail": 1.5
+    },
+    "consolidation": {
+      "mutationRate": 0.01,
+      "mutationWidth": 0.15,
+      "mutationSharpness": 16,
+      "mutationTail": 4
+    }
+  }
+}

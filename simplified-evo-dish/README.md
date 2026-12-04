@@ -1,0 +1,55 @@
+# Simplified Evo Dish
+
+A standalone headless engine for studying how the decision to reproduce evolves. Each individual inherits two numbers, a reproduction bias `b` and an energy weight `wE`. Its probability of attempting division is `sigmoid(b + wE × E)`, using the energy available after feeding and persistence.
+
+## Run a dish
+
+Extract the archive, open a terminal in the folder containing `run.cjs`, and run this with Node.js 22 or later. It has no package dependencies.
+
+```sh
+node run.cjs --ticks 2000 --out run.json
+```
+
+Each run gets a fresh seed. Set the two environmental probabilities with `--growth` and `--mixing`. For example, this run mixes 25% of survivors per tick and gives eligible adults a 10% chance to attempt growth.
+
+```sh
+node run.cjs --ticks 2000 --growth 0.10 --mixing 0.25 --seed trial-1 --out trial-1.json
+```
+
+Copy and edit `defaults.json` for other settings, then pass the copy with `--config`. Partial settings files are also accepted. To carry over the common parameters from an existing v0.5 Evoset, pass it directly.
+
+```sh
+node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25 --out comparison.json
+```
+
+## Model choices
+
+| Setting | Behavior |
+|---|---|
+| Growth and mixing | Both start at 0.10 per tick. These provisional values can be set independently from 0 to 1. |
+| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. |
+| Persistence | Each entity pays `persistence × mass + connectionCost` every tick. Even a zero-valued energy weight incurs the single connection charge. |
+| Division | After paying the fixed fee, the parent and offspring share the remaining energy and retained mass. Both must fit their new storage capacities and meet the minimum mass, 1% of founder mass. |
+| Growth after division | Both successful products first act again next tick. An adult whose division failed pays the failure charge and remains eligible for growth that tick. |
+| Inheritance | Each coefficient can mutate independently through the Sausage Function. Optional parent mutation makes a second independent copy. The optional Search–Consolidation Cycle varies the numerical mutation rate and shape. |
+
+A tick processes sudden death, free mixing to a uniformly chosen valid neighbor, food income, simultaneous feeding, persistence, reproduction, growth and finalization, in that order. Mass from deaths and division becomes food for the following tick.
+
+The shared numerical defaults come from the runnable Evo Dish v0.5 release at commit `a9b648b`, including mean food income 2, sudden death probability 0.008 and founder energy weights drawn uniformly from −5 to 5. Evoset import keeps the common setup, economic and inheritance settings. The simplified engine supplies its own two-gene structure and growth and mixing probabilities. [Reference implementation](https://github.com/RusticCampfire/petri-dish/tree/a9b648b0a468ba77079e1bfe5f68006a62f7be01)
+
+## Read a result
+
+`run.json` contains the exact settings, seed, engine version, extinction tick, run totals and final population. Each 500-tick window records its own counts and the population's mean mass, energy, bias and energy weight at the end of the window. A shorter last window retains its actual tick bounds. Reproductive efficiency is births divided by attempted divisions pooled across the window. A value of 0 means every attempt failed. A value of `null` means there were zero attempts.
+
+The seed controls founder placement, founder genes and a separate stream of tick salts. To replay a run, pass its recorded seed and settings to the same engine version. The original and simplified engines have different random draw sequences.
+
+For a single tick in your own CommonJS script, use the model directly.
+
+```js
+const {Simulation} = require("./model.cjs");
+const dish = new Simulation({seed: "trial-1", settings: {params: {mixingProbability: 0.25}}});
+const firstTick = dish.step();
+console.log(firstTick.births, dish.populationSummary());
+```
+
+Run the included model and command-line checks with `node --test`.
