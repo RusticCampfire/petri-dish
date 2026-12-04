@@ -4,7 +4,7 @@ const {createHash, randomBytes} = require("node:crypto");
 const {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
 const {settingsFor, inheritanceAt} = require("./settings.cjs");
 
-const VERSION = "0.1.3";
+const VERSION = "0.1.4";
 
 function counters() {
   return {

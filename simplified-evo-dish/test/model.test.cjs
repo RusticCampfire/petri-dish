@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {Simulation} = require("../model.cjs");
-const {circumference} = require("../numerics.cjs");
+const {circumference, chooseActivity} = require("../numerics.cjs");
 const {settingsFor, inheritanceAt} = require("../settings.cjs");
 const {runReport} = require("../run.cjs");
 
@@ -154,6 +154,17 @@ test("persistence charges the mass bill plus one connection even at zero weight"
   assert.equal(second.persistenceDeaths, 0);
   close(second.foodConsumed, 10);
   close(survivor.energy, 8.75);
+});
+
+test("reproduction samples the rare sigmoid outcome with a 53-bit uniform draw", () => {
+  for (const z of [-1000, -100, -10, -1, 0, 1, 10, 100, 1000]) {
+    const odds = Math.exp(-Math.abs(z));
+    const p = odds / (1 + odds);
+    for (const u of [0, 2 ** -53, 0.001, 0.25, 0.5, 0.99]) {
+      const random = {unit: () => u, logUniform: () => { throw Error("Unexpected logarithmic draw"); }};
+      assert.equal(chooseActivity(z, random), z < 0 ? u < p : u >= p);
+    }
+  }
 });
 
 test("the reproduction sigmoid reads raw energy after persistence", () => {

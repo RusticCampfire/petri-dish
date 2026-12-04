@@ -94,8 +94,7 @@ function mutateValue(value, params, random) {
 }
 
 function chooseActivity(logit, random, rareOdds = Math.exp(-Math.abs(logit))) {
-  const logRare = -Math.abs(logit) - Math.log1p(rareOdds);
-  const rare = random.logUniform() < logRare;
+  const rare = random.unit() < rareOdds / (1 + rareOdds);
   return logit < 0 ? rare : !rare;
 }
 

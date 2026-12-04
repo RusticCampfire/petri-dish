@@ -60,6 +60,12 @@ Density smoke tests used a replicated 1,299-entity REF-01 snapshot at tick 5,000
 
 These short tests measure computational scaling, not equilibrium or evolutionary equivalence. Benchmarks were performed with the water-filling prototype before the version bump; its model code is otherwise identical to v0.1.3. More precise allocations may change seeded evolutionary trajectories; replay with the recorded engine version.
 
+## Uniform reproduction sampling (v0.1.4)
+
+Reproduction samples the rare outcome using the existing 53-bit uniform generator: `random.unit() < rareOdds / (1 + rareOdds)`, with `rareOdds = exp(-abs(logit))`. The sigmoid formula is unchanged. The discrete uniform sampler has resolution 2^-53 (approximately 1.11e-16); a positive probability below that resolution is sampled with probability 2^-53 under ideal uniform bits, whereas an underflowed zero is never sampled. Logarithmic sampling remains unchanged for Gamma variates and the Sausage Function. Replay requires the recorded engine version.
+
+Three paired 20,000-tick REF-01 runs (growth 0.15, mixing 0.10, same seeds as v0.1.2, separate 1,000-tick warm-up, Linux / Node.js 22.16.0) measured TPS of 3965.2 → 4662.9, 3831.0 → 4191.1, and 3650.0 → 3902.3. Median paired gain: 9.4%. Median TPS: 3831.0 → 4191.1. Separate phase instrumentation of the first seed measured reproduction time falling from 2074 ms to 1350 ms (-34.9%). Final entity and cell state hashes matched within all three pairs; this is not a guarantee of identical trajectories for other seeds. Benchmarks used the prototype before the version bump.
+
 ## Read a result
 
 `run.json` contains the exact settings, seed, engine version, extinction tick, run totals and final population. Each 500-tick window records its own counts and the population's mean mass, energy, bias and energy weight at the end of the window. A shorter last window retains its actual tick bounds. Reproductive efficiency is births divided by attempted divisions pooled across the window. A value of 0 means every attempt failed. A value of `null` means there were zero attempts.
