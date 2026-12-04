@@ -27,7 +27,7 @@ node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25
 | Setting | Behavior |
 |---|---|
 | Growth and mixing | Growth defaults to 0.15 and mixing to 0.10 per tick. Both can be set independently from 0 to 1. |
-| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. In scarce hexes, use direct surface-proportional allocation when no positive demand saturates; otherwise retain the 15-iteration binary search. Any unallocated food stays in the hex. |
+| Feeding | Entities sharing a hex feed simultaneously in proportion to surface, within their individual intake and energy-storage limits. In scarce hexes, use direct surface-proportional allocation and repeatedly redistribute food left by saturated demands over the remaining surface (water-filling). The allocation solves the proportional-sharing equation to floating-point precision, without binary search or a fixed iteration limit. Any surplus food stays in the hex. |
 | Persistence | Each entity pays `persistence × mass + connectionCost` every tick. Even a zero-valued energy weight incurs the single connection charge. |
 | Division | After paying the fixed fee, the parent and offspring share the remaining energy and retained mass. Both must fit their new storage capacities and meet the minimum mass, 1% of founder mass. |
 | Growth after division | Both successful products first act again next tick. An adult whose division failed pays the failure charge and remains eligible for growth that tick. |
@@ -44,6 +44,21 @@ REF-01, 20,000 ticks, growth 0.15, mixing 0.10, seed `REF01-profile-20261204`, L
 ## Direct feeding fast path (v0.1.2)
 
 Three paired 20,000-tick REF-01 runs (growth 0.15, mixing 0.10; Linux AMD EPYC 9V74, Node.js 22.16.0, single process, separate 1,000-tick warm-up). Seeds: `REF01-profile-20261204`, `REF01-direct-bench-2`, `REF01-direct-bench-3`. TPS for v0.1.1 → v0.1.2: 3358.7 → 3577.7, 3393.8 → 3478.9, 3187.0 → 3463.0. Median paired speedup: 6.5%; median TPS: 3358.7 → 3478.9. Direct allocation is mathematically exact up to floating-point rounding; the capped search is unchanged when redistribution is needed. The increased allocation precision can change evolutionary trajectories.
+
+## Water-filling (v0.1.3)
+
+Replaces the remaining binary-search fallback with iterative redistribution. Three paired 20,000-tick REF-01 runs (growth 0.15, mixing 0.10, same three seeds as v0.1.2) on Linux / Node.js 22.16.0 yielded TPS of 3411.9 → 3826.9, 3707.8 → 3891.2, and 3433.1 → 3941.6. Median paired improvement: 12.2%. Median TPS: 3433.1 → 3891.2. Across 573,622 redistribution events in one run, the mean pass count was 2.08. A comparison with an independent sorted allocation solution on 50,000 randomized scenarios found maximum total allocation error of 1.28e-13 food units.
+
+Density smoke tests used a replicated 1,299-entity REF-01 snapshot at tick 5,000, a fixed 61-hex dish, and proportionally scaled food income and food standard deviation. Two measurements at each density, 150 ticks each (40 at 100×). Median TPS:
+
+| Density | Initial population | Mean food income/hex/tick | v0.1.2 | Water-filling | Gain |
+|---|---:|---:|---:|---:|---:|
+| 1× | 1,299 | 2 | 3901.7 | 4036.5 | +3.5% |
+| 2× | 2,598 | 4 | 1976.1 | 2141.6 | +8.4% |
+| 10× | 12,990 | 20 | 357.4 | 420.1 | +17.5% |
+| 100× | 129,900 | 200 | 13.77 | 14.44 | +4.9% |
+
+These short tests measure computational scaling, not equilibrium or evolutionary equivalence. Benchmarks were performed with the water-filling prototype before the version bump; its model code is otherwise identical to v0.1.3. More precise allocations may change seeded evolutionary trajectories; replay with the recorded engine version.
 
 ## Read a result
 
