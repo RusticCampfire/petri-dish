@@ -4,13 +4,14 @@ const {createHash, randomBytes} = require("node:crypto");
 const {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
 const {settingsFor, inheritanceAt} = require("./settings.cjs");
 
-const VERSION = "0.1.4";
+const VERSION = "0.1.5";
 
 function counters() {
   return {
     reproductionAttempts: 0, births: 0, growthAttempts: 0, growths: 0,
     suddenDeaths: 0, persistenceDeaths: 0, moves: 0, mutations: 0,
     foodProduced: 0, foodConsumed: 0, foodRecycled: 0,
+    searchReplications: 0, consolidationReplications: 0, searchMutations: 0, consolidationMutations: 0,
   };
 }
 
@@ -162,9 +163,18 @@ class Simulation {
       return null;
     }
 
+    let regime;
+    if (this.settings.scCycle.mode === "stochastic") {
+      const cycle = this.settings.scCycle;
+      regime = draw(cycle.searchProbability, this.random) ? "search" : "consolidation";
+      mutation = cycle[regime];
+      stats[regime + "Replications"]++;
+    }
+    const before = stats.mutations;
     const original = entity.genes;
     const childGenes = inherit(original, mutation, this.random, stats);
     if (params.mutateParent) entity.genes = inherit(original, mutation, this.random, stats);
+    if (regime) stats[regime + "Mutations"] += stats.mutations - before;
     entity.mass = parentMass;
     entity.surface = circumference(parentMass);
     entity.energy = parentEnergy;

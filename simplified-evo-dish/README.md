@@ -31,11 +31,33 @@ node run.cjs --config comparison.evoset --ticks 2000 --growth 0.10 --mixing 0.25
 | Persistence | Each entity pays `persistence × mass + connectionCost` every tick. Even a zero-valued energy weight incurs the single connection charge. |
 | Division | After paying the fixed fee, the parent and offspring share the remaining energy and retained mass. Both must fit their new storage capacities and meet the minimum mass, 1% of founder mass. |
 | Growth after division | Both successful products first act again next tick. An adult whose division failed pays the failure charge and remains eligible for growth that tick. |
-| Inheritance | Each coefficient can mutate independently through the Sausage Function. Optional parent mutation makes a second independent copy. The optional Search–Consolidation Cycle varies the numerical mutation rate and shape. |
+| Inheritance | Each coefficient can mutate independently through the Sausage Function. Optional parent mutation makes a second independent copy. Constant Mutation uses a single fixed function; Cyclic Search alternates population-wide regimes; Stochastic Search selects a regime independently at each successful replication. |
 
 A tick processes sudden death, free mixing to a uniformly chosen valid neighbor, food income, simultaneous feeding, persistence, reproduction, growth and finalization, in that order. Mass from deaths and division becomes food for the following tick.
 
 The shared numerical defaults come from the runnable Evo Dish v0.5 release at commit `a9b648b`, including mean food income 2, sudden death probability 0.008 and founder energy weights drawn uniformly from −5 to 5. Evoset import keeps the common setup, economic and inheritance settings. The simplified engine supplies its own two-gene structure and growth and mixing probabilities. [Reference implementation](https://github.com/RusticCampfire/petri-dish/tree/a9b648b0a468ba77079e1bfe5f68006a62f7be01)
+
+
+## Mutation methodology (v0.1.5)
+
+**Stochastic Search is the recommended research methodology.** Constant Mutation and Cyclic Search remain available; old configurations and seeded trajectories are preserved (new reports add counters and a version). Stochastic Search has no clock, per-individual state or inherited regime. On each successful division, draw one regime with search probability p, then independently apply that regime's copying error to each coefficient. If parent mutation is enabled, both products share the selected regime but each coefficient copy mutates independently. Failed attempts never draw a regime. At p=0 or p=1 the selected endpoint is constant and no extra random draw is needed.
+
+Native settings use the existing inheritance container (historical key `scCycle`):
+
+```json
+{
+  "scCycle": {
+    "mode": "stochastic",
+    "searchProbability": 0.0418848167539267,
+    "search": {"mutationRate": 0.058043309269648714, "mutationWidth": 460.04461415881565, "mutationSharpness": 16, "mutationTail": 5},
+    "consolidation": {"mutationRate": 0.00878255999230106, "mutationWidth": 0.02371655773021573, "mutationSharpness": 16, "mutationTail": 5}
+  }
+}
+```
+
+[Full S06-derived stochastic reference](examples/stochastic-s06.json). In a stochastic configuration the legacy `enabled` flag is false: it refers only to the cyclic clock. The normalized settings omit cycle timing. Legacy presets without `mode` retain their existing interpretation; `mode: "constant"` and `mode: "cyclic"` are optional explicit selectors with the usual ordinary parameters and cycle settings respectively. Stochastic Evosets must use `format: "petri-dish-preset", version: 2` and contain the stochastic block inside `settings.scCycle`. Version 1 remains importable unchanged; the older browser release does not support v2 stochastic presets.
+
+Every report records the full effective settings and counts `searchReplications`, `consolidationReplications`, `searchMutations` and `consolidationMutations` in each window and total. The counts apply to Stochastic Search only; both replication counts sum to births and both mutation counts sum to numerical mutations in that mode. With the existing fixed sharpness and tail exponent, the stochastic landscape has five axes: search probability, search width, consolidation width, search copying error, consolidation copying error. It is not a six-dimensional cyclic point. The pilot used 16/382 search probability to reproduce the time-weighted S06 regime exposure, not the actual birth-weighted exposure.
 
 ## Productivity baseline (v0.1.1)
 

@@ -8,6 +8,10 @@ Petri Dish models a population evolving on a hexagonal grid. Adjust model parame
 
 [Read the model specification](SPECIFICATION.md)
 
+## Simplified Evo Dish research engine
+
+[Headless research engine](simplified-evo-dish/README.md) v0.1.5 supports **Constant Mutation, Cyclic Search and Stochastic Search**. Stochastic Search is the preferred methodology for new landscape experiments; it selects a mutation regime per successful replication and has no external search clock. The browser simulator below remains the stable v0.5 release with Cyclic Search and Constant Mutation; stochastic Evoset v2 presets are for the research engine only.
+
 ## Run locally
 
 Open `docs/petri-dish.html` in a browser for a self-contained copy.
