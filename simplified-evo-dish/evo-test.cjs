@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {parseArgs} = require("node:util");
 const {Simulation,VERSION,counters} = require("./model.cjs");
+const {settingsFromFile}=require("./settings.cjs");
 function runEvolution({settings, id, ticks=50000, seed=`sausage-v020-${String(id).padStart(2,"0")}`}) {
   if (!Number.isSafeInteger(id) || id<1 || !Number.isSafeInteger(ticks) || ticks<1) throw new RangeError("ID and ticks must be positive whole numbers.");
   const sim=new Simulation({settings,seed});
@@ -26,7 +27,7 @@ function runEvolution({settings, id, ticks=50000, seed=`sausage-v020-${String(id
   const measurementWindow=Math.min(trace.length,Math.max(1,Math.round(5*meanLifespan)));
   let births=0,attempts=0;
   for(const [b,a] of trace.slice(trace.length-measurementWindow)){births+=b;attempts+=a;}
-  return {model:"Simplified Evo Dish",version:VERSION,protocol:"sausage-4d-v1",id,seed:sim.seed,settings:sim.settings,tickLimit:ticks,ticks:sim.tick,extinct:!population,finalPopulation:population,meanLifespan,measurementWindow,births,attempts,efficiency:population&&attempts?births/attempts:0,hatch:hatchTick!==null,hatchTick,finalHatch:!!(population&&attempts&&births/attempts>=.7),totals,windows,trace};
+  return {model:"Simplified Evo Dish",version:VERSION,protocol:"sausage-4d-v2",id,seed:sim.seed,settings:sim.settings,tickLimit:ticks,ticks:sim.tick,extinct:!population,finalPopulation:population,meanLifespan,measurementWindow,births,attempts,efficiency:population&&attempts?births/attempts:0,hatch:hatchTick!==null,hatchTick,finalHatch:!!(population&&attempts&&births/attempts>=.7),totals,windows,trace};
 }
 function main(){
   const {values}=parseArgs({options:{config:{type:"string"},id:{type:"string"},ticks:{type:"string",default:"50000"},out:{type:"string"},seed:{type:"string"},help:{type:"boolean",short:"h"}}});
@@ -34,7 +35,7 @@ function main(){
   if(!values.config||!values.out||!/^\d+$/.test(values.id??"")||!/^\d+$/.test(values.ticks))throw new Error("Supply --config FILE --id N --out FILE [--ticks 50000].");
   const out=path.resolve(values.out);
   if(fs.existsSync(out))throw new Error("Output already exists: "+out);
-  const r=runEvolution({settings:JSON.parse(fs.readFileSync(values.config,"utf8")),id:Number(values.id),ticks:Number(values.ticks),seed:values.seed});
+  const r=runEvolution({settings:settingsFromFile(JSON.parse(fs.readFileSync(values.config,"utf8"))),id:Number(values.id),ticks:Number(values.ticks),seed:values.seed});
   const tmp=fs.mkdtempSync(path.join(path.dirname(out),".evo-test-"));
   try {const file=path.join(tmp,"result.json");fs.writeFileSync(file,JSON.stringify(r)+"\n");fs.linkSync(file,out);}finally{fs.rmSync(tmp,{recursive:true,force:true});}
   console.log(JSON.stringify({id:r.id,ticks:r.ticks,efficiency:r.efficiency,hatchTick:r.hatchTick,finalPopulation:r.finalPopulation,out}));

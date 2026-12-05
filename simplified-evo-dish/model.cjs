@@ -5,7 +5,7 @@ const {Random, foodIncome, chooseActivity, circumference, fits, makeGrid} = requ
 const {settingsFor} = require("./settings.cjs");
 const {copyCoefficient} = require("./sausage.cjs");
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 function counters() {
   return {

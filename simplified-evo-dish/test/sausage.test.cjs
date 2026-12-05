@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {copyCoefficient} = require("../sausage.cjs");
 const {Simulation,counters} = require("../model.cjs");
-const {settingsFor} = require("../settings.cjs");
+const {settingsFor, settingsFromFile} = require("../settings.cjs");
 const {Random} = require("../numerics.cjs");
 const reference = require("../examples/sausage-s06.json");
 function scripted(values) {
@@ -11,7 +11,7 @@ function scripted(values) {
   return {unit(){assert.ok(index<values.length,"Unexpected random draw");return values[index++];},done(){assert.equal(index,values.length);}};
 }
 test("thresholds, signed uniform displacement and independent coefficient sampling",()=>{
-  const s={height:.5,width:.2,shoulderHeight:.1,shoulderWidth:5};
+  const s={height:.5,width:.2,shoulderHeight:.2,shoulderWidth:5};
   const r=scripted([.5,.1,.75,.099,.25]);
   const c=counters();
   assert.equal(copyCoefficient(10,s,r,c),10);
@@ -38,7 +38,7 @@ test("overflow resamples magnitude in the original component",()=>{
 });
 test("strict four-parameter validation and no legacy settings",()=>{
   const s=reference.sausage;
-  for(const a of [{height:-1},{height:1.1},{shoulderHeight:s.height+.1},{shoulderHeight:-1},{width:0},{shoulderWidth:s.width/2},{width:Infinity},{height:"0.2"},{tail:5}])
+  for(const a of [{height:-1},{height:1.1},{shoulderHeight:1.1},{shoulderHeight:-1},{width:0},{shoulderWidth:s.width/2},{width:Infinity},{height:"0.2"},{tail:5}])
     assert.throws(()=>settingsFor({sausage:{...s,...a}}));
   assert.throws(()=>settingsFor({scCycle:{enabled:false}}),/Unknown/);
   assert.throws(()=>settingsFor({params:{mutationRate:.1}}),/Unknown/);
@@ -55,7 +55,7 @@ test("empirical reference frequencies and uniform support",()=>{
     if(c.shoulderDraws>wide){assert.ok(Math.abs(delta)<=s.shoulderWidth+1e-12);sumWide+=delta/s.shoulderWidth;}
   }
   const check=(n,p)=>assert.ok(Math.abs(n-N*p)<6*Math.sqrt(N*p*(1-p)));
-  check(c.coreDraws,s.height-s.shoulderHeight);check(c.shoulderDraws,s.shoulderHeight);
+  check(c.coreDraws,s.height*(1-s.shoulderHeight));check(c.shoulderDraws,s.height*s.shoulderHeight);
   assert.ok(Math.abs(sumCore/c.coreDraws)<.04);
   assert.ok(Math.abs(sumWide/c.shoulderDraws)<.07);
 });
@@ -76,4 +76,37 @@ test("seeded evolution replays and accounts for copies and mutations",()=>{
     assert.ok(x.coreDraws+x.shoulderDraws<=x.eligibleCopies);
   }
   assert.deepEqual(a.entities,b.entities);
+});
+
+test("relative shoulder height stays constant when total height changes",()=>{
+  for (const height of [0,.01,.1,.5,1]) {
+    const s=settingsFor({sausage:{height,shoulderHeight:.75}}).sausage;
+    assert.equal(s.shoulderHeight,.75);
+    if(height===0) continue;
+    const c=counters();
+    const r=scripted([height*.749,.75,height*.75,.75]);
+    copyCoefficient(1,s,r,c);copyCoefficient(1,s,r,c);
+    assert.equal(c.shoulderDraws,1);assert.equal(c.coreDraws,1);r.done();
+  }
+});
+test("zero and full shoulder fractions, even with small total height",()=>{
+  for (const shoulderHeight of [0,1]) {
+    const s=settingsFor({sausage:{height:.01,shoulderHeight}}).sausage;
+    const r=scripted([0,.75,.01]);const c=counters();
+    copyCoefficient(1,s,r,c);copyCoefficient(1,s,r,c);
+    assert.equal(c.shoulderDraws,shoulderHeight);
+    assert.equal(c.coreDraws,1-shoulderHeight);r.done();
+  }
+});
+test("converted S06 preserves exact old numerical thresholds",()=>{
+  const s=reference.sausage;
+  assert.equal(s.height,.010845837448943893);
+  assert.equal(s.height*s.shoulderHeight,.002431133372550732);
+});
+test("file inputs cannot silently reinterpret old absolute-height presets or JSON",()=>{
+  const {schemaVersion,...old}=reference;
+  assert.throws(()=>settingsFromFile(old),/schemaVersion/);
+  assert.throws(()=>settingsFromFile({...reference,schemaVersion:1}),/schemaVersion/);
+  assert.throws(()=>settingsFromFile({format:"simplified-evo-dish-preset",version:1,name:"old",settings:old}),/Unsupported/);
+  assert.deepEqual(settingsFromFile(reference),settingsFor(reference));
 });

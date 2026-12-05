@@ -7,7 +7,8 @@ function copyCoefficient(value, sausage, random, stats) {
   if (sausage.height === 0) return value;
   const u = random.unit();
   if (u >= sausage.height) return value;
-  const shoulder = u < sausage.shoulderHeight;
+  // shoulderHeight is conditional on mutation; reuse U to avoid an extra draw.
+  const shoulder = u < sausage.height * sausage.shoulderHeight;
   const width = shoulder ? sausage.shoulderWidth : sausage.width;
   if (shoulder) stats.shoulderDraws++; else stats.coreDraws++;
   let result;

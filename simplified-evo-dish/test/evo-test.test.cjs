@@ -9,6 +9,8 @@ test("evolutionary score is reconstructed from the trace; seed is replayable",()
   assert.deepEqual(runEvolution(opts),r);
   assert.equal(r.ticks,1000);assert.equal(r.trace.length,1000);assert.equal(r.windows.length,2);
   assert.equal(r.seed,"sausage-v020-01");
+  assert.equal(r.protocol,"sausage-4d-v2");
+  assert.equal(r.settings.schemaVersion,2);
   const last=r.trace.slice(-r.measurementWindow);
   assert.equal(last.reduce((a,b)=>a+b[0],0),r.births);
   assert.equal(last.reduce((a,b)=>a+b[1],0),r.attempts);

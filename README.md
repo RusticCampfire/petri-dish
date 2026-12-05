@@ -10,7 +10,7 @@ Petri Dish models a population evolving on a hexagonal grid. Adjust model parame
 
 ## Simplified Evo Dish research engine
 
-[Headless research engine](simplified-evo-dish/README.md) v0.2.0 uses a single four-parameter Sausage Function (height, width, shoulder height, shoulder width). This breaking research release replaces the old mutation modes and presets. The browser simulator below is the separate stable v0.5 release.
+[Headless research engine](simplified-evo-dish/README.md) v0.3.0 uses a single four-parameter Sausage Function (height, width, relative shoulder height, shoulder width). Height controls overall copying error; shoulder height controls the fraction of mutations devoted to exploration. This breaking parameter-schema change requires native JSON schemaVersion 2 or Evoset v2. The browser simulator below is the separate stable v0.5 release.
 
 ## Run locally
 

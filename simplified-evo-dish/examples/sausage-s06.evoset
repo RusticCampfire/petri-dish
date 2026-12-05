@@ -1,8 +1,9 @@
 {
   "format": "simplified-evo-dish-preset",
-  "version": 1,
+  "version": 2,
   "name": "S06-derived Sausage Function",
   "settings": {
+    "schemaVersion": 2,
     "setup": {
       "radius": 4,
       "founders": 30,
@@ -36,7 +37,7 @@
     "sausage": {
       "height": 0.010845837448943893,
       "width": 0.029028831535346543,
-      "shoulderHeight": 0.002431133372550732,
+      "shoulderHeight": 0.2241535874011704,
       "shoulderWidth": 563.0900468386938
     }
   }
