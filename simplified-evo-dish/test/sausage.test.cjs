@@ -42,7 +42,7 @@ test("strict four-parameter validation and no legacy settings",()=>{
     assert.throws(()=>settingsFor({sausage:{...s,...a}}));
   assert.throws(()=>settingsFor({scCycle:{enabled:false}}),/Unknown/);
   assert.throws(()=>settingsFor({params:{mutationRate:.1}}),/Unknown/);
-  assert.deepEqual(settingsFor(require("../examples/sausage-s06.evoset")),settingsFor(reference));
+  assert.deepEqual(settingsFor(JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname,"../examples/sausage-s06.evoset"),"utf8"))),settingsFor(reference));
 });
 test("empirical reference frequencies and uniform support",()=>{
   const s=reference.sausage, r=new Random(), c=counters(), N=1000000;
