@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "setup": {
+    "radius": 4,
+    "founders": 30,
+    "initialMass": 10,
+    "initialEnergy": 40,
+    "initialFood": 0,
+    "biasLow": -3,
+    "biasHigh": -1.5,
+    "weightRange": 5
+  },
+  "params": {
+    "foodMean": 2,
+    "foodSD": 1.5,
+    "intake": 0.35,
+    "energyPerFood": 1,
+    "foodPerMass": 1,
+    "energyCapacity": 8,
+    "persistence": 0.15,
+    "connectionCost": 0.01,
+    "failedAttemptFraction": 0.01,
+    "growthProbability": 0.15,
+    "mixingProbability": 0.1,
+    "growthFraction": 0.1,
+    "growthSpread": 0.2,
+    "reproductionCost": 2,
+    "divisionLoss": 0.1,
+    "offspringShare": 0.5,
+    "suddenDeath": 0.008,
+    "mutateParent": false
+  },
+  "sausage": {
+    "height": 0.013549650753369271,
+    "width": 0.029028831535346543,
+    "shoulderHeight": 0.37897262227952616,
+    "shoulderWidth": 563.0900468386938
+  }
+}
