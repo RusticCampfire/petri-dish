@@ -1,0 +1,57 @@
+{
+  "format": "petri-dish-preset",
+  "version": 2,
+  "name": "S06 — Stochastic Search",
+  "settings": {
+    "setup": {
+      "radius": 4,
+      "founders": 30,
+      "initialMass": 10,
+      "initialEnergy": 40,
+      "initialFood": 0,
+      "biasLow": -3,
+      "biasHigh": -1.5,
+      "weightRange": 5
+    },
+    "params": {
+      "foodMean": 2,
+      "foodSD": 1.5,
+      "intake": 0.35,
+      "energyPerFood": 1,
+      "foodPerMass": 1,
+      "energyCapacity": 8,
+      "persistence": 0.15,
+      "connectionCost": 0.01,
+      "failedAttemptFraction": 0.01,
+      "growthProbability": 0.15,
+      "mixingProbability": 0.1,
+      "growthFraction": 0.1,
+      "growthSpread": 0.2,
+      "reproductionCost": 2,
+      "divisionLoss": 0.1,
+      "offspringShare": 0.5,
+      "suddenDeath": 0.008,
+      "mutationRate": 0.00878255999230106,
+      "mutationWidth": 0.02371655773021573,
+      "mutationSharpness": 16,
+      "mutationTail": 5,
+      "mutateParent": false
+    },
+    "scCycle": {
+      "mode": "stochastic",
+      "searchProbability": 0.041884816753926704,
+      "search": {
+        "mutationRate": 0.058043309269648714,
+        "mutationWidth": 460.04461415881565,
+        "mutationSharpness": 16,
+        "mutationTail": 5
+      },
+      "consolidation": {
+        "mutationRate": 0.00878255999230106,
+        "mutationWidth": 0.02371655773021573,
+        "mutationSharpness": 16,
+        "mutationTail": 5
+      }
+    }
+  }
+}
