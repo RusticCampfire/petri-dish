@@ -4,15 +4,17 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {Simulation} = require("../model.cjs");
 const {circumference, chooseActivity} = require("../numerics.cjs");
-const {settingsFor, inheritanceAt} = require("../settings.cjs");
+const {settingsFor} = require("../settings.cjs");
 const {runReport} = require("../run.cjs");
 
 function fixture(params = {}, setup = {}, seed = "fixture") {
+  const {mutationRate = 0, ...physical} = params;
   return new Simulation({seed, settings: {
     setup: {radius: 1, founders: 1, initialMass: 10, initialEnergy: 0,
       biasLow: -1000, biasHigh: -1000, weightRange: 0, ...setup},
     params: {foodMean: 0, foodSD: 0, suddenDeath: 0, persistence: 0, connectionCost: 0,
-      growthProbability: 0, mixingProbability: 0, mutationRate: 0, ...params},
+      growthProbability: 0, mixingProbability: 0, ...physical},
+    sausage: {height: mutationRate, shoulderHeight: 0, width: 0.2, shoulderWidth: 0.2},
   }});
 }
 
@@ -250,28 +252,6 @@ test("offspring and optional parent mutations use independent copies of the orig
   assert.equal(divide(true, 0).genes[1].wE, 0);
 });
 
-test("the SC Cycle interpolates only inheritance and begins in search on tick one", () => {
-  const settings = settingsFor({scCycle: {period: 10, searchLength: 2, transitionLength: 4}});
-  const first = inheritanceAt(settings, 1);
-  assert.deepEqual(first.parameters, settings.scCycle.search);
-  assert.equal(first.phase, "search");
-  assert.equal(inheritanceAt(settings, 4).phase, "to-consolidation");
-  close(inheritanceAt(settings, 4).parameters.mutationRate, (0.32 + 0.01) / 2);
-  assert.deepEqual(inheritanceAt(settings, 5).parameters, settings.scCycle.consolidation);
-  assert.equal(inheritanceAt(settings, 10).phase, "to-search");
-  assert.deepEqual(inheritanceAt(settings, 11), first);
-  assert.deepEqual(Object.keys(first.parameters).sort(), ["mutationRate", "mutationSharpness", "mutationTail", "mutationWidth"]);
-  const off = settingsFor({params: {mutationRate: 0.68}});
-  assert.equal(inheritanceAt(off, 55).parameters.mutationRate, 0.68);
-
-  const live = fixture({mutationRate: 0}, {initialEnergy: 10, biasLow: 1000, biasHigh: 1000});
-  const experiment = new Simulation({seed: live.seed, settings: {...live.settings, scCycle: {
-    enabled: true, search: {mutationRate: 1}, consolidation: {mutationRate: 0},
-  }}});
-  assert.equal(experiment.step().mutations, 1);
-  assert.equal(live.step().mutations, 0);
-});
-
 test("replaying a seed reproduces the complete report; generation without a seed records a replayable seed", () => {
   const options = {settings: {setup: {radius: 1, founders: 3}}, ticks: 8};
   const report = runReport(options);
@@ -302,6 +282,6 @@ test("settings reject mistyped fields, impossible founding populations and inval
   assert.throws(() => settingsFor({params: {mixingProbabilty: 1}}), /Unknown/);
   assert.throws(() => settingsFor({params: {mixingProbability: 1.001}}), /mixingProbability/);
   assert.throws(() => settingsFor({setup: {radius: 0, founders: 2}}), /founder/);
-  assert.throws(() => settingsFor({scCycle: {search: {persistence: 1}}}), /Unknown/);
-  assert.throws(() => settingsFor({scCycle: {search: {mutationTail: 1}}}), /Mutation/);
+  assert.throws(() => settingsFor({scCycle: {}}), /Unknown/);
+  assert.throws(() => settingsFor({params: {mutationRate: 1}}), /Unknown/);
 });

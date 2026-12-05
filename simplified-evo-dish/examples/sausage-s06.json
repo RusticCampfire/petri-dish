@@ -27,26 +27,12 @@
     "divisionLoss": 0.1,
     "offspringShare": 0.5,
     "suddenDeath": 0.008,
-    "mutationRate": 0.00878255999230106,
-    "mutationWidth": 0.02371655773021573,
-    "mutationSharpness": 16,
-    "mutationTail": 5,
     "mutateParent": false
   },
-  "scCycle": {
-    "mode": "stochastic",
-    "searchProbability": 0.041884816753926704,
-    "search": {
-      "mutationRate": 0.058043309269648714,
-      "mutationWidth": 460.04461415881565,
-      "mutationSharpness": 16,
-      "mutationTail": 5
-    },
-    "consolidation": {
-      "mutationRate": 0.00878255999230106,
-      "mutationWidth": 0.02371655773021573,
-      "mutationSharpness": 16,
-      "mutationTail": 5
-    }
+  "sausage": {
+    "height": 0.010845837448943893,
+    "width": 0.029028831535346543,
+    "shoulderHeight": 0.002431133372550732,
+    "shoulderWidth": 563.0900468386938
   }
 }

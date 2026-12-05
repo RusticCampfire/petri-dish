@@ -77,22 +77,6 @@ function foodIncome(mean, deviation, random) {
   return Math.exp(logGamma(shape, random) + logScale);
 }
 
-function mutateValue(value, params, random) {
-  if (value === 0) return 0;
-  const k = params.mutationSharpness;
-  const a = 1 / k;
-  const b = (params.mutationTail - 1) / k;
-  while (true) {
-    // A ratio of independent gamma variates gives the specified beta-prime transform.
-    const logMagnitude = Math.log(params.mutationWidth) + (logGamma(a, random) - logGamma(b, random)) / k;
-    const sign = random.unit() < 0.5 ? -1 : 1;
-    const candidate = logMagnitude < 700
-      ? value * (1 + sign * Math.exp(logMagnitude))
-      : sign * Math.sign(value) * Math.exp(Math.log(Math.abs(value)) + logMagnitude);
-    if (Number.isFinite(candidate)) return candidate;
-  }
-}
-
 function chooseActivity(logit, random, rareOdds = Math.exp(-Math.abs(logit))) {
   const rare = random.unit() < rareOdds / (1 + rareOdds);
   return logit < 0 ? rare : !rare;
@@ -124,32 +108,4 @@ function makeGrid(radius, food) {
   return cells;
 }
 
-function scCycleTiming({period, searchLength, transitionLength, searchProportion, transitionProportion}) {
-  if (searchLength !== undefined) {
-    const transition = searchLength > 0 ? transitionLength / 2 : 0;
-    return {search: searchLength, transition, consolidation: period - searchLength - 2 * transition};
-  }
-  const transition = period * transitionProportion / 2;
-  const stable = period - 2 * transition;
-  const search = stable * searchProportion;
-  return {search, transition, consolidation: stable - search};
-}
-
-function smoothstep(progress) {
-  return progress * progress * (3 - 2 * progress);
-}
-
-function scCyclePulse(settings, elapsed) {
-  const {search, transition} = scCycleTiming(settings);
-  const offset = elapsed % settings.period;
-  const consolidationStart = search + transition;
-  const returnStart = settings.period - transition;
-  if (offset < search) return {phase: "search", consolidationWeight: 0};
-  if (offset < consolidationStart) {
-    return {phase: "to-consolidation", consolidationWeight: smoothstep((offset - search) / transition)};
-  }
-  if (offset < returnStart) return {phase: "consolidation", consolidationWeight: 1};
-  return {phase: "to-search", consolidationWeight: 1 - smoothstep((offset - returnStart) / transition)};
-}
-
-module.exports = {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid, scCyclePulse};
+module.exports = {Random, foodIncome, chooseActivity, circumference, fits, makeGrid};

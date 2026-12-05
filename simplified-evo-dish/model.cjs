@@ -1,17 +1,18 @@
 "use strict";
 
 const {createHash, randomBytes} = require("node:crypto");
-const {Random, foodIncome, mutateValue, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
-const {settingsFor, inheritanceAt} = require("./settings.cjs");
+const {Random, foodIncome, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
+const {settingsFor} = require("./settings.cjs");
+const {copyCoefficient} = require("./sausage.cjs");
 
-const VERSION = "0.1.5";
+const VERSION = "0.2.0";
 
 function counters() {
   return {
     reproductionAttempts: 0, births: 0, growthAttempts: 0, growths: 0,
     suddenDeaths: 0, persistenceDeaths: 0, moves: 0, mutations: 0,
     foodProduced: 0, foodConsumed: 0, foodRecycled: 0,
-    searchReplications: 0, consolidationReplications: 0, searchMutations: 0, consolidationMutations: 0,
+    coefficientCopies: 0, eligibleCopies: 0, coreDraws: 0, shoulderDraws: 0, coreMutations: 0, shoulderMutations: 0,
   };
 }
 
@@ -76,14 +77,8 @@ function failedAttempt(entity, fullCost, fraction) {
   if (fraction > 0) entity.energy -= Math.min(entity.energy, fullCost * fraction);
 }
 
-function inherit(genes, mutation, random, stats) {
-  function copy(value) {
-    if (mutation.mutationWidth === 0 || !draw(mutation.mutationRate, random)) return value;
-    const result = mutateValue(value, mutation, random);
-    if (result !== value) stats.mutations++;
-    return result;
-  }
-  return {b: copy(genes.b), wE: copy(genes.wE)};
+function inherit(genes, sausage, random, stats) {
+  return {b: copyCoefficient(genes.b, sausage, random, stats), wE: copyCoefficient(genes.wE, sausage, random, stats)};
 }
 
 function grow(entity, params) {
@@ -148,7 +143,7 @@ class Simulation {
     }
   }
 
-  divide(entity, mutation, stats) {
+  divide(entity, stats) {
     const params = this.settings.params;
     const lost = entity.mass * params.divisionLoss;
     const remainingMass = entity.mass - lost;
@@ -163,18 +158,9 @@ class Simulation {
       return null;
     }
 
-    let regime;
-    if (this.settings.scCycle.mode === "stochastic") {
-      const cycle = this.settings.scCycle;
-      regime = draw(cycle.searchProbability, this.random) ? "search" : "consolidation";
-      mutation = cycle[regime];
-      stats[regime + "Replications"]++;
-    }
-    const before = stats.mutations;
     const original = entity.genes;
-    const childGenes = inherit(original, mutation, this.random, stats);
-    if (params.mutateParent) entity.genes = inherit(original, mutation, this.random, stats);
-    if (regime) stats[regime + "Mutations"] += stats.mutations - before;
+    const childGenes = inherit(original, this.settings.sausage, this.random, stats);
+    if (params.mutateParent) entity.genes = inherit(original, this.settings.sausage, this.random, stats);
     entity.mass = parentMass;
     entity.surface = circumference(parentMass);
     entity.energy = parentEnergy;
@@ -188,7 +174,6 @@ class Simulation {
     for (let i = 0; i < this.tickSalt.length; i++) this.tickSalt[i] = this.saltStream.word();
     this.random.reseed(this.globalSeed, this.tickSalt);
     const {params} = this.settings;
-    const {phase, parameters: mutation} = inheritanceAt(this.settings, this.tick);
     const stats = counters();
 
     // 1. Sudden death.
@@ -244,7 +229,7 @@ class Simulation {
       const z = logit(entity.genes.b, entity.genes.wE, entity.energy);
       if (chooseActivity(z, this.random)) {
         stats.reproductionAttempts++;
-        const child = this.divide(entity, mutation, stats);
+        const child = this.divide(entity, stats);
         if (child) {
           newborns.push(child);
           stats.births++;
@@ -272,7 +257,7 @@ class Simulation {
       stats.foodRecycled += food;
       cell.released = 0;
     }
-    return {tick: this.tick, population: adults.length, phase, ...stats};
+    return {tick: this.tick, population: adults.length, ...stats};
   }
 
   populationSummary() {
