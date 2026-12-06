@@ -14,7 +14,7 @@ function fixture(params = {}, setup = {}, seed = "fixture") {
       biasLow: -1000, biasHigh: -1000, weightRange: 0, ...setup},
     params: {foodMean: 0, foodSD: 0, suddenDeath: 0, persistence: 0, connectionCost: 0,
       growthProbability: 0, mixingProbability: 0, ...physical},
-    sausage: {height: mutationRate, shoulderHeight: 0, width: 0.2, shoulderWidth: 0.2},
+    mutation: {explorationProbability: 0, normalHeight: mutationRate, normalWidth: 0.2},
   }});
 }
 

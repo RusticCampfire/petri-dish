@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setup": {
     "radius": 5,
     "founders": 30,
@@ -30,10 +30,11 @@
     "suddenDeath": 0.008,
     "mutateParent": false
   },
-  "sausage": {
-    "height": 0.010845837448943893,
-    "width": 0.029028831535346543,
-    "shoulderHeight": 0.2241535874011704,
-    "shoulderWidth": 563.0900468386938
+  "mutation": {
+    "explorationProbability": 0.01026989335395222,
+    "normalHeight": 0.008502018903828769,
+    "normalWidth": 0.029028831535346543,
+    "explorationHeight": 0.5,
+    "explorationWidth": 563.0900468386938
   }
 }

@@ -3,16 +3,18 @@
 const {createHash, randomBytes} = require("node:crypto");
 const {Random, foodIncome, chooseActivity, circumference, fits, makeGrid} = require("./numerics.cjs");
 const {settingsFor} = require("./settings.cjs");
-const {copyCoefficient} = require("./sausage.cjs");
+const {replicate} = require("./mutation.cjs");
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 
 function counters() {
   return {
     reproductionAttempts: 0, births: 0, growthAttempts: 0, growths: 0,
     suddenDeaths: 0, persistenceDeaths: 0, moves: 0, mutations: 0,
     foodProduced: 0, foodConsumed: 0, foodRecycled: 0,
-    coefficientCopies: 0, eligibleCopies: 0, coreDraws: 0, shoulderDraws: 0, coreMutations: 0, shoulderMutations: 0,
+    coefficientCopies: 0, eligibleCopies: 0, normalReplications: 0, explorationReplications: 0,
+    normalEligibleCopies: 0, explorationEligibleCopies: 0, normalDraws: 0, explorationDraws: 0,
+    normalMutations: 0, explorationMutations: 0, multiErrorExplorationReplications: 0,
   };
 }
 
@@ -75,10 +77,6 @@ function feed(cell, params) {
 
 function failedAttempt(entity, fullCost, fraction) {
   if (fraction > 0) entity.energy -= Math.min(entity.energy, fullCost * fraction);
-}
-
-function inherit(genes, sausage, random, stats) {
-  return {b: copyCoefficient(genes.b, sausage, random, stats), wE: copyCoefficient(genes.wE, sausage, random, stats)};
 }
 
 function grow(entity, params) {
@@ -158,14 +156,13 @@ class Simulation {
       return null;
     }
 
-    const original = entity.genes;
-    const childGenes = inherit(original, this.settings.sausage, this.random, stats);
-    if (params.mutateParent) entity.genes = inherit(original, this.settings.sausage, this.random, stats);
+    const {child, parent} = replicate(entity.genes, this.settings.mutation, params.mutateParent, this.random, stats);
+    entity.genes = parent;
     entity.mass = parentMass;
     entity.surface = circumference(parentMass);
     entity.energy = parentEnergy;
     this.cells[entity.cell].released += lost;
-    return this.entity(entity.cell, childMass, childEnergy, childGenes, entity);
+    return this.entity(entity.cell, childMass, childEnergy, child, entity);
   }
 
   step() {

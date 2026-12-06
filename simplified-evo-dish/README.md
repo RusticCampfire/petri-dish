@@ -1,36 +1,39 @@
-# Simplified Evo Dish v0.3.0
+# Evo Dish v0.4.0 — headless research engine
 
-A headless minimal evolutionary model with two genes (reproduction bias b and energy weight wE), energy-dependent reproduction, probabilistic growth and mixing, simultaneous surface-proportional feeding, mortality, and mass recycling. Node.js 22+; no dependencies.
+Node.js 22 or newer; no dependencies. The current model is the tested two-regime engine adopted from the standalone test kit. No browser UI is provided.
 
-## Sausage Function
+## Inheritance
 
-The single inheritance law has four parameters in the top-level `sausage` object:
+Each successful division selects Normal or Exploration once. Each nonzero coefficient independently draws a copying error at the selected height, and, on error, independently samples a signed uniform relative displacement at the selected width. Zero stays zero. Failed divisions do not select a regime. The default reference retains the parent's genotype; optional parent recopying shares the division's regime and uses independent draws from the original coefficients.
 
 | Parameter | Meaning |
 |---|---|
-| height | Overall mutation probability |
-| width | Normal mutation range (signed relative-change half-width) |
-| shoulderHeight | Fraction of mutations devoted to exploration |
-| shoulderWidth | Exploration mutation range (signed relative-change half-width) |
+| explorationProbability | Probability of Exploration per successful division |
+| normalHeight | Copying error probability per coefficient under Normal |
+| normalWidth | Signed relative displacement half-width under Normal |
+| explorationHeight | Copying error probability per coefficient under Exploration |
+| explorationWidth | Signed relative displacement half-width under Exploration |
 
-For each nonzero coefficient copy, independently draw U uniformly on [0,1). If U >= height, copy exactly. Otherwise draw V uniformly on [0,1), select W = shoulderWidth when U < height * shoulderHeight, else width, and return value * (1 + (2V - 1)W). Zero coefficients stay zero. At numerical overflow, resample V in the same component. Perfect inheritance uses height=0 regardless of shoulderHeight. A shoulder-only law uses shoulderHeight=1; normal-only uses shoulderHeight=0. Both probability parameters independently lie in [0,1]. Widths satisfy 0 < width <= shoulderWidth. The overall height is an absolute probability, shoulder height is a conditional fraction. Actual signed density away from zero is the sum of two uniform densities with masses height * (1 - shoulderHeight) and height * shoulderHeight; remaining mass is at zero. Scaling height therefore preserves the normal/exploration ratio. Sampling still uses at most two uniform draws in ordinary cases.
+On a copying error, x becomes x * (1 + (2U - 1) * width), with U uniform on [0,1). The three probability controls lie in [0,1]; both widths must be positive. Overflow is handled by sampling the representable portion of the displacement interval.
 
-No regimes, clocks, sharpness, tail exponent, or separate mutation-rate field remain. Copies are independent, including optional independent parent copies controlled by the reproduction policy params.mutateParent. This is intentionally a breaking parameter-schema release. Native configuration files must include top-level `schemaVersion: 2`; Evosets use format `simplified-evo-dish-preset`, version 2, name and settings (setup, params, sausage). File loaders reject older or unversioned native JSON and older Evosets. In-memory partial options to settingsFor or Simulation always use current relative semantics. No compatibility conversion is performed. The older browser Petri Dish is a separate historical simulator, not the new research engine.
+For exploration probability p, Normal height hN and Exploration height hX, the marginal normal and exploration error probabilities are (1-p)hN and phX; two eligible coefficients both receive exploration errors with probability phX².
 
-The [reference JSON](examples/sausage-s06.json) and [new Evoset](examples/sausage-s06.evoset) use S06 ecology and the previously derived rectangular widths, total mutation probability and relative shoulder share. Defaults use this sausage with radius 5; the reference uses radius 4. The shoulder share is shoulderHeight = 22.41536%; the effective absolute probability is height * shoulderHeight = 0.2431133%. The converted S06 reference preserves exactly the v0.2.0 numeric thresholds, and no ecological or RNG algorithm change is intended. Independent per-coefficient sampling is unchanged. For manually converting other known v0.2.0 settings, divide the former absolute shoulder height by height (choose zero if height is zero), and mark the new schema version. Extreme tails remain truncated.
+## Configuration
 
-## Run and test
+Only Evoset v3 or native JSON with schemaVersion 3 and a mutation object is accepted by the file loader. Earlier schemas are not compatible.
+
+[examples/s06.evoset](examples/s06.evoset) is the tested S06 reference, radius 4, Exploration height 0.75 and Exploration probability 0.0068465955693014805. The standalone kit's generic defaults retain radius 5 and Exploration height 0.5; use the explicit S06 preset for reference experiments.
+
+## Running
 
 ```sh
 node --test test/*.test.cjs
-node run.cjs --config examples/sausage-s06.evoset --ticks 1000 --seed smoke
-node evo-test.cjs --config examples/sausage-s06.json --id 1 --out run-01.json
+node run.cjs --config examples/s06.evoset --ticks 2000 --seed first-population
+node evo-test.cjs --config examples/s06.evoset --id 1 --seed first-population --ticks 50000 --out first-population.json
 ```
 
-The ordinary CLI outputs pooled 500-tick windows. The evolutionary runner uses the research score (final five average lifespans), tracks sustained hatches, and preserves every tick's births, attempts and population, along with window counts and effective settings. Run IDs yield deterministic independent fresh seeds; run each ID 1–70 on the designated compute laptop, without early termination at a hatch. For a preliminary 10-population screen use IDs 1–10. The runner reports protocol sausage-4d-v2 and retains the v020 seed labels to permit matched-seed comparisons with the original reference. Do not treat identical seeded replays as additional independent populations or overwrite historical reports. See the [results project](https://github.com/RusticCampfire/evo-dish-results) for the frozen reference and plan.
+run.cjs reports pooled 500-tick counts and population summaries. Its historical --mixing flag and mixingProbability setting represent free environmental stirring, not an inherited movement action. The evolutionary runner saves every tick's births, attempts and population, the first sustained hatch, and final efficiency over five estimated mean lifespans. A sustained hatch requires two consecutive full 500-tick windows at or above 70%, both ending at tick 5000 or later.
 
-Counters distinguish coefficientCopies (including zero), eligibleCopies (nonzero), coreDraws/shoulderDraws (selected mutation events) and coreMutations/shoulderMutations (actual numerical changes). The latter sum to mutations. No random mutation draw occurs on failed divisions.
+Use --after-hatch 10000 to stop 10,000 ticks after hatch, **bounded by the total --ticks limit**. For fresh independent populations supply distinct explicit seeds; the evolutionary runner's omitted seed is deterministic from the run ID. The runner does not overwrite existing output. No checkpoint/resume CLI is included.
 
-## Compensated S06 reference
-
-[S06 compensated (Evoset v2)](examples/sausage-s06-compensated.evoset) · [Native JSON](examples/sausage-s06-compensated.json). The original S06 remains uncompensated. Let H be its overall mutation probability and a = H * shoulderHeight its absolute exploration probability. The rectangular shared-regime prototype gave probability a * H for two shoulder draws in one division (two nonzero coefficients; no parent mutation). Independent sampling gives a squared. The compensated reference uses b = sqrt(a * H), total height H - a + b, and relative shoulderHeight b / (H - a + b). Both widths and all ecological settings are unchanged. This matches the prototype's simultaneous shoulder-draw frequency and preserves the normal-mutation probability, but increases marginal exploration frequency; it is a hypothesis-driven test point, not an equivalent joint distribution or established optimum.
+Results are written locally, not committed to this repository. Historical study files and datasets are intentionally excluded.

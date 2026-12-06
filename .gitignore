@@ -1,0 +1,7 @@
+node_modules/
+results/
+**/results/
+run-*.json
+*.json.gz
+*.zip
+*.tar.gz

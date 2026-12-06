@@ -2,21 +2,22 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {runEvolution}=require("../evo-test.cjs");
-const settings=require("../examples/sausage-s06.json");
+const settings=JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname,"../examples/s06.evoset"),"utf8"));
 test("evolutionary score is reconstructed from the trace; seed is replayable",()=>{
   const opts={settings,id:1,ticks:1000};
   const r=runEvolution(opts);
   assert.deepEqual(runEvolution(opts),r);
   assert.equal(r.ticks,1000);assert.equal(r.trace.length,1000);assert.equal(r.windows.length,2);
-  assert.equal(r.seed,"sausage-v020-01");
-  assert.equal(r.protocol,"sausage-4d-v2");
-  assert.equal(r.settings.schemaVersion,2);
+  assert.equal(r.seed,"two-regime-01");
+  assert.equal(r.protocol,"two-regime-v1");
+  assert.equal(r.settings.schemaVersion,3);
   const last=r.trace.slice(-r.measurementWindow);
   assert.equal(last.reduce((a,b)=>a+b[0],0),r.births);
   assert.equal(last.reduce((a,b)=>a+b[1],0),r.attempts);
   assert.equal(r.efficiency,r.births/r.attempts);
   assert.equal(r.totals.coefficientCopies,2*r.totals.births);
-  assert.equal(r.totals.mutations,r.totals.coreMutations+r.totals.shoulderMutations);
+  assert.equal(r.totals.mutations,r.totals.normalMutations+r.totals.explorationMutations);
+  assert.equal(r.totals.births,r.totals.normalReplications+r.totals.explorationReplications);
   assert.notEqual(runEvolution({...opts,id:2,ticks:1}).seed,r.seed);
 });
 test("extinction or absence of attempts scores zero",()=>{
